@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Feedback App</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #f0f2f5;
+      min-height: 100vh;
+      color: #1a1a2e;
+    }
+
+    /* ── NAV ── */
+    nav {
+      background: #fff;
+      border-bottom: 1px solid #e4e6ea;
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .logo {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1a1a2e;
+      margin-right: auto;
+      padding: 1rem 0;
+    }
+    .logo span { color: #4f46e5; }
+    .nav-btn {
+      padding: 10px 18px;
+      border: none;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 500;
+      color: #6b7280;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color .2s, border-color .2s;
+    }
+    .nav-btn:hover { color: #4f46e5; }
+    .nav-btn.active { color: #4f46e5; border-bottom-color: #4f46e5; }
+
+    /* ── LAYOUT ── */
+    .page { display: none; padding: 2rem; max-width: 900px; margin: 0 auto; }
+    .page.active { display: block; }
+
+    /* ── CARD ── */
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 1.5rem;
+      border: 1px solid #e4e6ea;
+      margin-bottom: 1rem;
+    }
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1a1a2e;
+      margin-bottom: 1.25rem;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #f0f2f5;
+    }
+
+    /* ── FORM ── */
+    .field { margin-bottom: 1.1rem; }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1.5px solid #e4e6ea;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      color: #1a1a2e;
+      background: #fff;
+      transition: border-color .2s, box-shadow .2s;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79,70,229,0.08);
+    }
+    textarea { resize: vertical; min-height: 95px; }
+    .err-msg {
+      font-size: 12px;
+      color: #dc2626;
+      margin-top: 4px;
+      display: none;
+    }
+    .err-msg.show { display: block; }
+    input.invalid, select.invalid, textarea.invalid { border-color: #dc2626; }
+
+    /* ── BUTTON ── */
+    .btn-primary {
+      width: 100%;
+      padding: 11px;
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s, transform .1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary:hover { background: #4338ca; }
+    .btn-primary:active { transform: scale(.99); }
+    .btn-primary:disabled { background: #a5b4fc; cursor: not-allowed; transform: none; }
+
+    /* ── SPINNER ── */
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: none;
+    }
+    .spinner.show { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── SUCCESS BANNER ── */
+    .success-banner {
+      background: #ecfdf5;
+      border: 1px solid #6ee7b7;
+      color: #065f46;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 1.25rem;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    .success-banner.show { display: flex; }
+
+    /* ── STATS ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+    .stat-card {
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid #e4e6ea;
+      padding: 1rem 1.2rem;
+      text-align: center;
+    }
+    .stat-label { font-size: 12px; color: #6b7280; margin-bottom: 6px; }
+    .stat-value { font-size: 28px; font-weight: 700; color: #1a1a2e; }
+    .stat-value.indigo { color: #4f46e5; }
+
+    /* ── BAR CHART ── */
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .bar-label { min-width: 10px; color: #6b7280; font-weight: 500; }
+    .bar-track {
+      flex: 1;
+      height: 8px;
+      background: #f0f2f5;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: #4f46e5;
+      border-radius: 999px;
+      transition: width .6s ease;
+    }
+    .bar-count { min-width: 20px; text-align: right; font-weight: 600; color: #1a1a2e; }
+
+    /* ── FEEDBACK LIST ── */
+    .sort-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 1rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .sort-label { font-size: 12px; color: #6b7280; margin-right: 4px; }
+    .sort-btn {
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid #e4e6ea;
+      background: #fff;
+      font-size: 12px;
+      color: #6b7280;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .sort-btn:hover { border-color: #4f46e5; color: #4f46e5; }
+    .sort-btn.active { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+
+    .fb-card {
+      background: #fff;
+      border: 1px solid #e4e6ea;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      animation: fadeUp .3s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fb-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+    .fb-name { font-size: 14px; font-weight: 600; color: #1a1a2e; }
+    .fb-email { font-size: 11px; color: #9ca3af; margin-top: 1px; }
+    .rating-badge {
+      background: #eef2ff;
+      color: #4f46e5;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+    .fb-text { font-size: 13px; color: #6b7280; line-height: 1.55; }
+    .fb-time { font-size: 11px; color: #d1d5db; margin-top: 6px; }
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #9ca3af;
+      font-size: 14px;
+    }
+
+    /* ── IBM PAGE ── */
+    .ibm-tab-nav {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+    .ibm-tab-btn {
+      padding: 7px 16px;
+      border-radius: 20px;
+      border: 1px solid #e4e6ea;
+      background: #fff;
+      font-size: 13px;
+      color: #6b7280;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .ibm-tab-btn.active { background: #4f46e5; color: #fff; border-color: #4f46e5; }
+    .ibm-panel { display: none; }
+    .ibm-panel.active { display: block; }
+    .ibm-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 1.5rem;
+      border: 1px solid #e4e6ea;
+      margin-bottom: 1rem;
+    }
+    .ibm-card h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1a1a2e;
+      margin-bottom: 10px;
+    }
+    .ibm-card p, .ibm-card li {
+      font-size: 13px;
+      color: #6b7280;
+      line-height: 1.65;
+    }
+    .ibm-card ul { padding-left: 1.2rem; }
+    .ibm-card li { margin-bottom: 5px; }
+    .flow-step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+    .step-num {
+      min-width: 26px;
+      height: 26px;
+      background: #eef2ff;
+      color: #4f46e5;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .step-text { font-size: 13px; color: #6b7280; line-height: 1.55; padding-top: 3px; }
+
+    .chart-tag {
+      display: inline-block;
+      background: #f5f3ff;
+      color: #7c3aed;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 20px;
+      margin: 3px 3px 3px 0;
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Feed<span>back</span></div>
+  <button class="nav-btn active" onclick="switchPage('form', this)">Submit</button>
+  <button class="nav-btn" onclick="switchPage('analytics', this)">Analytics</button>
+  <button class="nav-btn" onclick="switchPage('all', this)">All Feedback</button>
+  <button class="nav-btn" onclick="switchPage('ibm', this)">IBM Integration</button>
+</nav>
+
+<!-- ══ FORM PAGE ══ -->
+<div id="page-form" class="page active">
+  <div class="card" style="max-width:520px;margin:0 auto">
+    <div class="card-title">Share Your Experience</div>
+    <div class="success-banner" id="success-banner">
+      ✓ Feedback submitted successfully — thank you!
+    </div>
+    <div class="field">
+      <label>Full Name <span style="color:#dc2626">*</span></label>
+      <input type="text" id="f-name" placeholder="e.g. Arjun Sharma">
+      <div class="err-msg" id="err-name">Name cannot be empty.</div>
+    </div>
+    <div class="field">
+      <label>Email Address <span style="color:#dc2626">*</span></label>
+      <input type="email" id="f-email" placeholder="arjun@example.com">
+      <div class="err-msg" id="err-email">Enter a valid email address.</div>
+    </div>
+    <div class="field">
+      <label>Rating <span style="color:#dc2626">*</span></label>
+      <select id="f-rating">
+        <option value="">-- Select a rating --</option>
+        <option value="5">⭐⭐⭐⭐⭐  5 — Excellent</option>
+        <option value="4">⭐⭐⭐⭐  4 — Good</option>
+        <option value="3">⭐⭐⭐  3 — Average</option>
+        <option value="2">⭐⭐  2 — Poor</option>
+        <option value="1">⭐  1 — Very Poor</option>
+      </select>
+      <div class="err-msg" id="err-rating">Please select a rating.</div>
+    </div>
+    <div class="field">
+      <label>Your Feedback <span style="color:#dc2626">*</span></label>
+      <textarea id="f-text" placeholder="Tell us what you liked or what we can improve..."></textarea>
+      <div class="err-msg" id="err-text">Feedback cannot be empty.</div>
+    </div>
+    <button class="btn-primary" id="submit-btn" onclick="submitFeedback()">
+      <span id="btn-label">Submit Feedback</span>
+      <div class="spinner" id="btn-spinner"></div>
+    </button>
+  </div>
+</div>
+
+<!-- ══ ANALYTICS PAGE ══ -->
+<div id="page-analytics" class="page">
+  <div class="stats-grid" id="stats-grid"></div>
+  <div class="card">
+    <div class="card-title">Rating Distribution</div>
+    <div id="bar-chart"></div>
+  </div>
+</div>
+
+<!-- ══ ALL FEEDBACK PAGE ══ -->
+<div id="page-all" class="page">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
+    <h2 style="font-size:17px;font-weight:600;color:#1a1a2e">All Responses</h2>
+    <div class="sort-row" style="margin:0">
+      <span class="sort-label">Sort by:</span>
+      <button class="sort-btn active" onclick="setSort('newest', this)">Newest</button>
+      <button class="sort-btn" onclick="setSort('highest', this)">Highest Rated</button>
+      <button class="sort-btn" onclick="setSort('lowest', this)">Lowest Rated</button>
+    </div>
+  </div>
+  <div id="fb-list"></div>
+</div>
+
+<!-- ══ IBM PAGE ══ -->
+<div id="page-ibm" class="page">
+  <h2 style="font-size:17px;font-weight:600;margin-bottom:1.25rem">IBM Tool Integration</h2>
+  <div class="ibm-tab-nav">
+    <button class="ibm-tab-btn active" onclick="switchIbm('cognos', this)">Option A — IBM Cognos</button>
+    <button class="ibm-tab-btn" onclick="switchIbm('watson', this)">Option B — Watson Assistant</button>
+    <button class="ibm-tab-btn" onclick="switchIbm('cloud', this)">Option C — IBM Cloud</button>
+  </div>
+
+  <div id="ibm-cognos" class="ibm-panel active">
+    <div class="ibm-card">
+      <h3>How Feedback Data Powers Reports</h3>
+      <p>The collected feedback (name, email, rating, text, timestamp) is exported from the Node.js backend as a JSON or CSV file and loaded into IBM Cognos as a data module. Cognos lets analysts build self-serve dashboards without writing SQL, using drag-and-drop report builders.</p>
+    </div>
+    <div class="ibm-card">
+      <h3>Charts That Would Be Created</h3>
+      <div style="margin-bottom:10px">
+        <span class="chart-tag">Bar chart</span>
+        <span class="chart-tag">Pie chart</span>
+        <span class="chart-tag">Line chart</span>
+        <span class="chart-tag">Word cloud</span>
+        <span class="chart-tag">Heat map</span>
+      </div>
+      <ul>
+        <li><strong>Bar chart</strong> — count of responses per rating (1–5) to see sentiment distribution at a glance.</li>
+        <li><strong>Pie chart</strong> — proportion of positive (4–5) vs neutral (3) vs negative (1–2) responses.</li>
+        <li><strong>Line chart</strong> — average rating over time (weekly or monthly trend) to track improvement.</li>
+        <li><strong>Word cloud</strong> — most frequent keywords extracted from the feedback text to spot common themes.</li>
+        <li><strong>Heat map</strong> — response volume by day of week and hour to identify peak feedback windows.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="ibm-watson" class="ibm-panel">
+    <div class="ibm-card">
+      <h3>Chatbot as a Feedback Collector</h3>
+      <p>Instead of a static form, IBM Watson Assistant engages users in a guided conversation — asking one question at a time. This approach feels more natural and typically results in higher response rates and richer text answers.</p>
+    </div>
+    <div class="ibm-card">
+      <h3>Conversation Flow</h3>
+      <div class="flow-step"><div class="step-num">1</div><div class="step-text">Bot greets user: <em>"Hi! I'm here to collect your feedback. Ready to begin?"</em></div></div>
+      <div class="flow-step"><div class="step-num">2</div><div class="step-text">Bot asks for name and stores the response as a context variable <code>$name</code>.</div></div>
+      <div class="flow-step"><div class="step-num">3</div><div class="step-text">Bot asks: <em>"On a scale of 1–5, how would you rate your experience?"</em> — validates input is numeric and in range 1–5.</div></div>
+      <div class="flow-step"><div class="step-num">4</div><div class="step-text">Bot asks: <em>"What specifically did you like or want us to improve?"</em> to capture open-ended feedback.</div></div>
+      <div class="flow-step"><div class="step-num">5</div><div class="step-text">Bot calls the <code>POST /submit-feedback</code> webhook with all collected variables and confirms: <em>"Thanks! Your response has been recorded."</em></div></div>
+    </div>
+  </div>
+
+  <div id="ibm-cloud" class="ibm-panel">
+    <div class="ibm-card">
+      <h3>Deploying on IBM Cloud</h3>
+      <ul>
+        <li>Containerize the Express app using Docker with a simple Dockerfile (node:20-alpine base image, copy package files, run npm install, expose port 3000).</li>
+        <li>Push the Docker image to <strong>IBM Cloud Container Registry</strong> using the <code>ibmcloud</code> CLI.</li>
+        <li>Deploy to <strong>IBM Code Engine</strong> (serverless containers) — no server management needed, auto-scales to zero when idle to save cost.</li>
+        <li>Attach <strong>IBM Cloudant</strong> (managed CouchDB) to persist feedback permanently instead of an in-memory array.</li>
+        <li>Configure a custom domain and enable <strong>IBM Cloud Internet Services</strong> for DDoS protection and HTTPS.</li>
+        <li>Set up <strong>IBM Log Analysis</strong> to monitor server logs and API request patterns in real time.</li>
+      </ul>
+    </div>
+    <div class="ibm-card">
+      <h3>Sample Dockerfile</h3>
+      <pre style="background:#f8f9fa;border-radius:8px;padding:12px;font-size:12px;color:#374151;overflow:auto"><code>FROM node:20-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm install --production
+COPY . .
+EXPOSE 3000
+CMD ["node", "server.js"]</code></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+  let sortMode = 'newest';
+
+  // ── Page switching ──
+  function switchPage(name, btn) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    btn.classList.add('active');
+    if (name === 'analytics') loadAnalytics();
+    if (name === 'all') loadAll();
+  }
+
+  function switchIbm(panel, btn) {
+    document.querySelectorAll('.ibm-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.ibm-tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('ibm-' + panel).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  // ── Validation ──
+  function validate() {
+    let ok = true;
+    const name   = document.getElementById('f-name').value.trim();
+    const email  = document.getElementById('f-email').value.trim();
+    const rating = document.getElementById('f-rating').value;
+    const text   = document.getElementById('f-text').value.trim();
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    setField('f-name',   'err-name',   !name);
+    setField('f-email',  'err-email',  !email || !emailRe.test(email));
+    setField('f-rating', 'err-rating', !rating);
+    setField('f-text',   'err-text',   !text);
+
+    if (!name || !email || !emailRe.test(email) || !rating || !text) ok = false;
+    return ok;
+  }
+
+  function setField(inputId, errId, hasError) {
+    const el  = document.getElementById(inputId);
+    const err = document.getElementById(errId);
+    el.classList[hasError ? 'add' : 'remove']('invalid');
+    err.classList[hasError ? 'add' : 'remove']('show');
+  }
+
+  // ── Submit ──
+  async function submitFeedback() {
+    if (!validate()) return;
+
+    const btn    = document.getElementById('submit-btn');
+    const label  = document.getElementById('btn-label');
+    const spinner = document.getElementById('btn-spinner');
+
+    btn.disabled = true;
+    label.textContent = 'Submitting...';
+    spinner.classList.add('show');
+
+    try {
+      const res = await fetch('/submit-feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name:   document.getElementById('f-name').value.trim(),
+          email:  document.getElementById('f-email').value.trim(),
+          rating: document.getElementById('f-rating').value,
+          text:   document.getElementById('f-text').value.trim()
+        })
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        document.getElementById('f-name').value   = '';
+        document.getElementById('f-email').value  = '';
+        document.getElementById('f-rating').value = '';
+        document.getElementById('f-text').value   = '';
+        const banner = document.getElementById('success-banner');
+        banner.classList.add('show');
+        setTimeout(() => banner.classList.remove('show'), 3500);
+      } else {
+        alert('Error: ' + data.message);
+      }
+    } catch (e) {
+      alert('Could not connect to server. Make sure server.js is running.');
+    }
+
+    btn.disabled = false;
+    label.textContent = 'Submit Feedback';
+    spinner.classList.remove('show');
+  }
+
+  // ── Analytics ──
+  async function loadAnalytics() {
+    try {
+      const res  = await fetch('/feedbacks');
+      const data = await res.json();
+      const total = data.total;
+      const avg   = data.averageRating;
+      const list  = data.feedbacks;
+
+      const positive = list.filter(f => f.rating >= 4).length;
+      const negative = list.filter(f => f.rating <= 2).length;
+
+      document.getElementById('stats-grid').innerHTML = `
+        <div class="stat-card"><div class="stat-label">Total Responses</div><div class="stat-value indigo">${total}</div></div>
+        <div class="stat-card"><div class="stat-label">Average Rating</div><div class="stat-value">${avg || '—'}</div></div>
+        <div class="stat-card"><div class="stat-label">Positive (4–5 ★)</div><div class="stat-value">${positive}</div></div>
+        <div class="stat-card"><div class="stat-label">Needs Work (1–2 ★)</div><div class="stat-value">${negative}</div></div>
+      `;
+
+      const counts = {5:0, 4:0, 3:0, 2:0, 1:0};
+      list.forEach(f => counts[f.rating]++);
+      const max = Math.max(...Object.values(counts), 1);
+      let html = '';
+      [5,4,3,2,1].forEach(r => {
+        const pct = Math.round((counts[r] / max) * 100);
+        html += `<div class="bar-row">
+          <span class="bar-label">${r}★</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+          <span class="bar-count">${counts[r]}</span>
+        </div>`;
+      });
+      document.getElementById('bar-chart').innerHTML = html;
+    } catch (e) {
+      document.getElementById('stats-grid').innerHTML = '<p style="color:#dc2626;font-size:13px">Could not load analytics — make sure server.js is running.</p>';
+    }
+  }
+
+  // ── All Feedback ──
+  function setSort(mode, btn) {
+    sortMode = mode;
+    document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadAll();
+  }
+
+  function stars(n) { return '★'.repeat(n) + '☆'.repeat(5 - n); }
+
+  function timeAgo(iso) {
+    const diff = Math.floor((Date.now() - new Date(iso)) / 1000);
+    if (diff < 60)   return 'just now';
+    if (diff < 3600) return `${Math.floor(diff/60)}m ago`;
+    if (diff < 86400)return `${Math.floor(diff/3600)}h ago`;
+    return `${Math.floor(diff/86400)}d ago`;
+  }
+
+  async function loadAll() {
+    try {
+      const res  = await fetch('/feedbacks');
+      const data = await res.json();
+      let list   = data.feedbacks;
+
+      if (sortMode === 'highest') list = [...list].sort((a,b) => b.rating - a.rating);
+      else if (sortMode === 'lowest') list = [...list].sort((a,b) => a.rating - b.rating);
+
+      if (!list.length) {
+        document.getElementById('fb-list').innerHTML = '<div class="empty-state">No feedback submitted yet. Be the first!</div>';
+        return;
+      }
+
+      document.getElementById('fb-list').innerHTML = list.map(f => `
+        <div class="fb-card">
+          <div class="fb-top">
+            <div>
+              <div class="fb-name">${f.name}</div>
+              <div class="fb-email">${f.email}</div>
+            </div>
+            <span class="rating-badge">${stars(f.rating)} ${f.rating}/5</span>
+          </div>
+          <div class="fb-text">${f.text}</div>
+          <div class="fb-time">${timeAgo(f.timestamp)}</div>
+        </div>
+      `).join('');
+    } catch (e) {
+      document.getElementById('fb-list').innerHTML = '<p style="color:#dc2626;font-size:13px;padding:1rem">Could not load feedback — make sure server.js is running.</p>';
+    }
+  }
+</script>
+</body>
+</html>
